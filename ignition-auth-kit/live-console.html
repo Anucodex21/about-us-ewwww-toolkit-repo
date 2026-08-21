@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ignition Auth Kit — Live API Console</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0c10; --panel: #12151b; --panel-2: #171b23; --line: #262b35;
+    --text: #e7e6e2; --muted: #868c99;
+    --amber: #f5a623; --cyan: #4dd9e8; --violet: #9b7bf0;
+    --green: #4ade80; --red: #f87171;
+    --mono: 'JetBrains Mono', monospace; --sans: 'Inter', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--sans);
+    margin: 0; padding: 32px 20px; min-height: 100vh;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+  h1 { font-family: var(--mono); font-size: 20px; display: flex; align-items: center; gap: 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .sub { color: var(--muted); font-size: 13.5px; margin: 8px 0 24px; }
+
+  .config {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-size: 13px; flex-wrap: wrap;
+  }
+  .config label { color: var(--muted); }
+  .config input {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    font-family: var(--mono); font-size: 13px; padding: 6px 10px; border-radius: 6px; flex: 1; min-width: 200px;
+  }
+  .status-pill { font-size: 12px; padding: 4px 10px; border-radius: 100px; font-weight: 600; }
+  .status-pill.ok { background: rgba(74,222,128,0.12); color: var(--green); }
+  .status-pill.bad { background: rgba(248,113,113,0.12); color: var(--red); }
+  .status-pill.pending { background: rgba(134,140,153,0.12); color: var(--muted); }
+
+  .steps { display: flex; flex-direction: column; gap: 14px; }
+  .step {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px;
+  }
+  .step-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .step-title { font-family: var(--mono); font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+  .step-num { color: var(--violet); }
+  .step-desc { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
+  .btn {
+    font-family: var(--mono); font-size: 12.5px; font-weight: 700; padding: 8px 16px;
+    border-radius: 6px; border: none; cursor: pointer; background: var(--amber); color: #10120f;
+    transition: transform 0.1s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  pre.result {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px; margin-top: 10px; font-family: var(--mono); font-size: 12px;
+    overflow-x: auto; white-space: pre-wrap; word-break: break-all; display: none;
+  }
+  pre.result.show { display: block; }
+  .k { color: var(--cyan); } .s { color: #d4c88a; } .n { color: var(--amber); }
+
+  footer { margin-top: 28px; text-align: center; color: var(--muted); font-size: 12px; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span class="dot"></span> Ignition Auth Kit — Live Console</h1>
+  <p class="sub">Runs real requests against your running backend. Start the server locally first: <code>uvicorn app.main:app --reload</code></p>
+
+  <div class="config">
+    <label for="baseUrl">API base URL:</label>
+    <input id="baseUrl" value="http://127.0.0.1:8000" />
+    <span id="connStatus" class="status-pill pending">not checked</span>
+    <button class="btn" onclick="checkConnection()">Check connection</button>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-head">
+        <div class="step-title"><span class="step-num">01</span> Register a new user</div>
+        <button class="btn" onclick="doRegister()">Run</button>
+      </div>
+      <p class="step-desc">POST /auth/register — creates a user with a random test email each run.</p>
+      <pre class="result" id="res-register"></pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head">
+        <div class="step-title"><span class="step-num">02</span> Log in</div>
+        <button class="btn" id="btn-login" onclick="doLogin()" disabled>Run</button>
+      </div>
+      <p class="step-desc">POST /auth/login — exchanges email + password for an access + refresh token pair.</p>
+      <pre class="result" id="res-login"></pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head">
+        <div class="step-title"><span class="step-num">03</span> Access a protected route</div>
+        <button class="btn" id="btn-protected" onclick="doProtected()" disabled>Run</button>
+      </div>
+      <p class="step-desc">GET /users/protected-example with the access token — should return the logged-in user.</p>
+      <pre class="result" id="res-protected"></pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head">
+        <div class="step-title"><span class="step-num">04</span> Refresh the access token</div>
+        <button class="btn" id="btn-refresh" onclick="doRefresh()" disabled>Run</button>
+      </div>
+      <p class="step-desc">POST /auth/refresh — trades the refresh token for a brand new access token.</p>
+      <pre class="result" id="res-refresh"></pre>
+    </div>
+
+    <div class="step">
+      <div class="step-head">
+        <div class="step-title"><span class="step-num">05</span> Log out (revoke)</div>
+        <button class="btn" id="btn-logout" onclick="doLogout()" disabled>Run</button>
+      </div>
+      <p class="step-desc">POST /auth/logout — revokes the refresh token. Run step 04 again after this — it will now fail.</p>
+      <pre class="result" id="res-logout"></pre>
+    </div>
+  </div>
+
+  <footer>IGNITION AUTH KIT — every button above hits your real, running FastAPI server.</footer>
+</div>
+
+<script>
+  let state = { email: null, password: null, access: null, refresh: null };
+
+  function base() { return document.getElementById('baseUrl').value.replace(/\/$/, ''); }
+
+  function show(id, data, ok) {
+    const el = document.getElementById(id);
+    el.classList.add('show');
+    el.textContent = JSON.stringify(data, null, 2);
+    el.style.borderColor = ok ? 'rgba(74,222,128,0.3)' : 'rgba(248,113,113,0.3)';
+  }
+
+  async function checkConnection() {
+    const pill = document.getElementById('connStatus');
+    pill.className = 'status-pill pending'; pill.textContent = 'checking...';
+    try {
+      const r = await fetch(base() + '/');
+      if (r.ok) { pill.className = 'status-pill ok'; pill.textContent = 'connected'; }
+      else { pill.className = 'status-pill bad'; pill.textContent = 'server error'; }
+    } catch (e) {
+      pill.className = 'status-pill bad'; pill.textContent = 'unreachable';
+    }
+  }
+
+  async function doRegister() {
+    const rand = Math.random().toString(36).slice(2, 8);
+    state.email = `demo_${rand}@ignition.dev`;
+    state.password = 'demoPass123!';
+    try {
+      const r = await fetch(base() + '/auth/register', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: state.email, password: state.password, full_name: 'Demo User' })
+      });
+      const data = await r.json();
+      show('res-register', data, r.ok);
+      if (r.ok) document.getElementById('btn-login').disabled = false;
+    } catch (e) { show('res-register', { error: e.message, hint: 'Is the server running?' }, false); }
+  }
+
+  async function doLogin() {
+    try {
+      const r = await fetch(base() + '/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: state.email, password: state.password })
+      });
+      const data = await r.json();
+      show('res-login', data, r.ok);
+      if (r.ok) {
+        state.access = data.access_token; state.refresh = data.refresh_token;
+        document.getElementById('btn-protected').disabled = false;
+        document.getElementById('btn-refresh').disabled = false;
+        document.getElementById('btn-logout').disabled = false;
+      }
+    } catch (e) { show('res-login', { error: e.message }, false); }
+  }
+
+  async function doProtected() {
+    try {
+      const r = await fetch(base() + '/users/protected-example', {
+        headers: { Authorization: 'Bearer ' + state.access }
+      });
+      const data = await r.json();
+      show('res-protected', data, r.ok);
+    } catch (e) { show('res-protected', { error: e.message }, false); }
+  }
+
+  async function doRefresh() {
+    try {
+      const r = await fetch(base() + '/auth/refresh', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: state.refresh })
+      });
+      const data = await r.json();
+      show('res-refresh', data, r.ok);
+      if (r.ok) state.access = data.access_token;
+    } catch (e) { show('res-refresh', { error: e.message }, false); }
+  }
+
+  async function doLogout() {
+    try {
+      const r = await fetch(base() + '/auth/logout', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: state.refresh })
+      });
+      show('res-logout', { status: r.status, note: r.status === 204 ? 'Refresh token revoked. Try step 04 again — it will now fail.' : 'unexpected' }, r.ok || r.status === 204);
+    } catch (e) { show('res-logout', { error: e.message }, false); }
+  }
+
+  checkConnection();
+</script>
+</body>
+</html>

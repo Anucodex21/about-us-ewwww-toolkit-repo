@@ -1,0 +1,17 @@
+Ignition Auth Kit — License
+
+Copyright (c) 2026
+
+Permission is granted to the purchaser to use, modify, and incorporate this
+software into unlimited personal and client projects, including commercial
+products, free of additional royalty.
+
+The purchaser may NOT resell, sublicense, or redistribute this kit itself
+(in original or modified form) as a standalone product, boilerplate, or
+template for others to purchase or download.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE
+USE OF THE SOFTWARE.
